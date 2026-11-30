@@ -16,7 +16,7 @@ load_dotenv()
 
 def main():
     """Main entry point for the xcapi CLI."""
-    parser = argparse.ArgumentParser(
+    parser = argparse.ArgumentParser(prog='xcapi', 
         description='Download animal sound recordings from Xeno-canto',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
@@ -200,16 +200,11 @@ Environment Variables:
 
             print(f"Downloading to: {downloader.output_dir}\n")
 
-            stats = downloader.download_recordings(
+            downloader.download_recordings(
                 recordings=recordings,
                 verbose=args.verbose,
                 redownload=args.redownload
             )
-
-            print("\n✓ Download complete!")
-            print(f"  Downloaded: {stats['downloaded']}")
-            print(f"  Skipped:    {stats['skipped']}")
-            print(f"  Failed:     {stats['failed']}")
 
     except KeyboardInterrupt:
         print("\n\nDownload interrupted by user.", file=sys.stderr)

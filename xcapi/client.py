@@ -12,6 +12,8 @@ import re
 import requests
 from dotenv import load_dotenv
 
+from xcapi import __version__
+
 
 class XenoCantoClient:
     """
@@ -48,7 +50,7 @@ class XenoCantoClient:
         
         self.session = requests.Session()
         self.session.headers.update({
-            'User-Agent': 'xcapi/0.1.0 (Python; requests)'
+            'User-Agent': f'xcapi/{__version__} (Python; requests)'
         })
     
     def search(

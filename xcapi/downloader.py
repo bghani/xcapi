@@ -11,6 +11,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 import requests
+from tqdm import tqdm
+
+from xcapi import __version__
 
 
 class Downloader:
@@ -36,6 +39,10 @@ class Downloader:
         """
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.session = requests.Session()
+        self.session.headers.update({
+            'User-Agent': f'xcapi/{__version__} (Python; requests)'
+        })
 
     # ------------------------------------------------------------------
     # Public methods
@@ -85,24 +92,24 @@ class Downloader:
                 pending.clear()
 
         try:
-            for i, recording in enumerate(recordings, 1):
+            for recording in tqdm(recordings, desc="Downloading", unit="rec"):
                 rec_id = str(recording.get('id', ''))
                 species_name = f"{recording.get('gen', 'Unknown')} {recording.get('sp', 'unknown')}"
 
                 if rec_id in existing_ids:
                     stats['skipped'] += 1
                     if verbose:
-                        print(f"[{i}/{len(recordings)}] Skipping {species_name} (ID: {rec_id}) — already downloaded")
+                        tqdm.write(f"Skipping {species_name} (ID: {rec_id}) — already downloaded")
                     continue
 
                 if self._is_restricted(recording):
                     stats['restricted'] += 1
                     if verbose:
-                        print(f"[{i}/{len(recordings)}] Skipping {species_name} (ID: {rec_id}) — restricted species, audio not available via the API")
+                        tqdm.write(f"Skipping {species_name} (ID: {rec_id}) — restricted species, audio not available via the API")
                     continue
 
                 if verbose:
-                    print(f"[{i}/{len(recordings)}] Downloading {species_name} (ID: {rec_id})")
+                    tqdm.write(f"Downloading {species_name} (ID: {rec_id})")
 
                 try:
                     self._download_recording(recording, verbose)
@@ -111,7 +118,7 @@ class Downloader:
                 except Exception as e:
                     stats['failed'] += 1
                     if verbose:
-                        print(f"  ERROR: {str(e)}")
+                        tqdm.write(f"  ERROR: {str(e)}")
 
                 if len(pending) >= self.SAVE_EVERY:
                     flush()
@@ -126,12 +133,11 @@ class Downloader:
         if stats['downloaded']:
             print(f"Metadata saved to {self.output_dir / 'metadata.csv'}")
 
-        if verbose:
-            print(f"\nDownload complete:")
-            print(f"  Downloaded: {stats['downloaded']}")
-            print(f"  Skipped:    {stats['skipped']}")
-            print(f"  Restricted: {stats['restricted']}")
-            print(f"  Failed:     {stats['failed']}")
+        print("\n✓ Download complete:")
+        print(f"  Downloaded: {stats['downloaded']}")
+        print(f"  Skipped:    {stats['skipped']}")
+        print(f"  Restricted: {stats['restricted']}")
+        print(f"  Failed:     {stats['failed']}")
 
         return stats
 
@@ -404,7 +410,7 @@ class Downloader:
         file_name = self._sanitize_filename(file_name)
         output_path = species_folder / file_name
 
-        response = requests.get(file_url, stream=True, timeout=60)
+        response = self.session.get(file_url, stream=True, timeout=60)
         response.raise_for_status()
 
         with open(output_path, 'wb') as f:
@@ -416,7 +422,7 @@ class Downloader:
 
         if verbose:
             size_mb = downloaded / (1024 * 1024)
-            print(f"  ✓ {file_name} ({size_mb:.2f} MB)")
+            tqdm.write(f"  ✓ {file_name} ({size_mb:.2f} MB)")
 
     def _get_species_folder(self, recording: Dict) -> Path:
         """
