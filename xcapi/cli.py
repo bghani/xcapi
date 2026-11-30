@@ -16,7 +16,7 @@ load_dotenv()
 
 def main():
     """Main entry point for the xcapi CLI."""
-    parser = argparse.ArgumentParser(prog='xcapi', 
+    parser = argparse.ArgumentParser(prog='xcapi',
         description='Download animal sound recordings from Xeno-canto',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
